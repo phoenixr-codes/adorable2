@@ -43,8 +43,8 @@ class Color[T](AnsiBase, ABC):
     @classmethod
     def from_rgb(cls, rgb: RGB) -> Self:
         if isinstance(rgb, int):
-            r = (rgb << 16) & 0xFF
-            g = (rgb << 8) & 0xFF
+            r = (rgb >> 16) & 0xFF
+            g = (rgb >> 8) & 0xFF
             b = rgb & 0xFF
         else:
             r = rgb[0]
