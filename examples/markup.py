@@ -1,0 +1,8 @@
+from adorable.common import *
+from adorable.color import ColorBasic
+
+print(f"Hello {RED:dangerous} world")
+print(f"Hello {BLACK.bg():important} world")
+print(f"Hello {YELLOW.on(BLACK):cautious} world")
+print(f"Hello {ColorBasic.from_rgb((0, 255, 0)):successful} world")
+print(f"Hello {BOLD:important} world")
