@@ -135,6 +135,12 @@ class ColorExtended(Color):
             return False
         raise RuntimeError(f"unknown class {other!r}")
 
+    @override
+    @classmethod
+    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
+        # TODO
+        return cls(0)
+
 
 class ColorRGB(Color):
     @override
@@ -155,4 +161,26 @@ def _supported_colorspace(stream: IO) -> type[Color]:
     return ColorRGB
 
 def from_rgb(rgb: RGB) -> Color:
+    # TODO: links in doc don't work yet
+    """
+    Initializes a color from an RGB value.
+
+    This function guesses the largest color space that is supported. If you
+    want to manually choose the color space, use
+    {py:meth}`adorable.ColorBasic.from_rgb`,
+    {py:meth}`adorable.ColorExtended.from_rgb` or
+    {py:meth}`adorable.ColorRGB.from_rgb`.
+
+    # Examples
+
+    ```python3
+    from adorable import color
+
+    red = color.from_rgb((255, 0, 0))
+    print(f"This is {red:important}!")
+
+    green = color.from_rgb(0x00FF00)
+    print(f"This is {green:good}!")
+    ```
+    """
     return _supported_colorspace(sys.stdout).from_rgb(rgb)
