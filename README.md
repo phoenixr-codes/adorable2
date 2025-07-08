@@ -7,7 +7,8 @@ print(f"Hello {RED:dangerous} world")
 ```
 
 > [!TIP]
+> You can also embed variables in the string interpolation:
 > ```python
-> x = "Hello"
-> f"{RED:{x}}"
+> message = "Hello"
+> f"{RED:{message}}"
 > ```
