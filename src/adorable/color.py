@@ -1,11 +1,12 @@
+"""Classes and utilities related to ANSI colors specifically."""
+
 import sys
 from abc import ABC, abstractmethod
 from typing import IO, Self, override
 from math import sqrt
-from . import ansi
+from . import ansi, _color_space
 from .ansi import AnsiBase
 from attrs import define
-
 
 type RGB = tuple[int, int, int] | int
 
@@ -63,12 +64,13 @@ class Color[T](AnsiBase, ABC):
     def __add__(self, other: AnsiBase) -> AnsiBase:
         return ansi.empty() + self + other
 
-
-@define
+@define(init=False)
 class ColorBasic(Color[int]):
+    _value_fg: int | None
+    _value_bg: int | None
+
     def __init__(self, value: int):
-        self._value_fg: int | None = 30 + value
-        self._value_bg: int | None = None
+        self.__attrs_init__(value_fg=value + 30, value_bg=None)
 
     @override
     def bg(self) -> Self:
@@ -115,23 +117,20 @@ class ColorBasic(Color[int]):
     @override
     @classmethod
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        basic_color_space = [
-            ((000, 000, 000), 0),
-            ((255, 000, 000), 1),
-            ((000, 255, 000), 2),
-            ((255, 255, 000), 3),
-            ((000, 000, 255), 4),
-            ((255, 000, 255), 5),
-            ((000, 255, 255), 6),
-            ((255, 255, 255), 7),
-        ]
         (_distance, (_rgb, id)) = min((
             (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
-            for color in basic_color_space),
+            for color in _color_space.basic),
             key=lambda distance: distance[0])
         return cls(id)
 
+@define(init=False)
 class ColorExtended(Color):
+    _value_fg: int | None
+    _value_bg: int | None
+
+    def __init__(self, value: int):
+        self.__attrs_init__(value_fg=value, value_bg=None)
+
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -144,9 +143,42 @@ class ColorExtended(Color):
         raise RuntimeError(f"unknown class {other!r}")
 
     @override
+    def bg(self) -> Self:
+        if self._value_bg is None:
+            self._value_bg = self._value_fg
+            self._value_fg = None
+        assert self._value_fg is None
+        return self
+
+    @override
+    def fg(self) -> Self:
+        if self._value_fg is None:
+            self._value_fg = self._value_bg
+            self._value_bg = None
+        assert self._value_bg is None
+        return self
+
+    @override
+    def activate(self) -> set[str]:
+        res = set()
+        if (value := self._value_fg) is not None:
+            res.add(f"\x1b[38;5;{self._value_fg}m")
+        if (value := self._value_bg) is not None:
+            res.add(f"\x1b[48;5;{self._value_bg}m")
+        return res
+
+    @override
+    def deactivate(self) -> set[str]:
+        return {"\x1b[0m"}
+
+    @override
     @classmethod
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        return cls()
+        (_distance, (_rgb, id)) = min((
+            (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
+            for color in _color_space.extended),
+            key=lambda distance: distance[0])
+        return cls(id)
 
 
 @define(init=False)
