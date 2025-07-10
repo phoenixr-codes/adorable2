@@ -19,8 +19,8 @@ class AnsiBase(ABC):
     @abstractmethod
     def deactivate(self) -> set[str]: ...
 
-    @abstractmethod
-    def __add__(self, other: "AnsiBase") -> "AnsiBase": ...
+    def __add__(self, other: "AnsiBase") -> "AnsiBase":
+        return empty() + other
 
     @property
     def begin(self) -> str:

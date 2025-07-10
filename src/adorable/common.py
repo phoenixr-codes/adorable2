@@ -5,15 +5,15 @@ __all__ = ["BLACK", "RED", "GREEN", "YELLOW", "BLUE", "MAGENTA", "CYAN", "WHITE"
 from .color import ColorBasic
 from .style import Style
 
-BLACK = ColorBasic(0)
-RED = ColorBasic(1)
-GREEN = ColorBasic(2)
-YELLOW = ColorBasic(3)
-BLUE = ColorBasic(4)
-MAGENTA = PURPLE = ColorBasic(5)
-CYAN = ColorBasic(6)
-WHITE = ColorBasic(7)
-DEFAULT = ColorBasic(9)
+BLACK = ColorBasic(0, None)
+RED = ColorBasic(1, None)
+GREEN = ColorBasic(2, None)
+YELLOW = ColorBasic(3, None)
+BLUE = ColorBasic(4, None)
+MAGENTA = PURPLE = ColorBasic(5, None)
+CYAN = ColorBasic(6, None)
+WHITE = ColorBasic(7, None)
+DEFAULT = ColorBasic(9, None)
 
 BOLD = Style.bold()
 DIMMED = Style.dimmed()

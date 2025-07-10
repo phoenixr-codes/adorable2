@@ -1,12 +1,13 @@
 """Classes and utilities related to ANSI colors specifically."""
 
 import sys
+import copy
 from abc import ABC, abstractmethod
 from typing import IO, Self, override
 from math import sqrt
 from . import ansi, _color_space
 from .ansi import AnsiBase
-from attrs import define
+from attrs import define, frozen
 
 type RGB = tuple[int, int, int] | int
 
@@ -19,6 +20,7 @@ class _RGBTuple:
     g: int
     b: int
 
+@frozen(hash=True)
 class Color[T](AnsiBase, ABC):
     _value_fg: T | None
     _value_bg: T | None
@@ -26,6 +28,9 @@ class Color[T](AnsiBase, ABC):
     @override
     @classmethod
     def is_supported(cls, stream: IO | None = None) -> bool:
+        """
+        Checks whether this color will likely/unlikely be displayed correctly.
+        """
         if not super().is_supported(stream=stream):
             return False
         return _supported_colorspace(stream or sys.stdout).supersedes(cls)
@@ -34,14 +39,49 @@ class Color[T](AnsiBase, ABC):
     @abstractmethod
     def supersedes(cls, other: type["Color"]) -> bool: ...
 
-    @abstractmethod
-    def fg(self) -> Self: ...
+    @property
+    def has_fg(self) -> bool:
+        return self._value_fg is not None
 
-    @abstractmethod
-    def bg(self) -> Self: ...
+    @property
+    def has_bg(self) -> bool:
+        return self._value_bg is not None
+
+    def fg(self) -> Self:
+        """
+        Uses the color as a foreground (text) color.
+
+        This will raise {py:ref}`ValueError` if the color has both a
+        foreground and background color set.
+        """
+        if self.has_fg and self.has_bg:
+            raise ValueError("both foreground and background color are set")
+        if self.has_bg:
+            return copy.replace(self, value_fg=self._value_bg, value_bg=None)  # type: ignore # https://github.com/python/mypy/issues/18304
+        return self
+
+    def bg(self) -> Self:
+        """
+        Uses the color as a background color.
+
+        This will raise {py:ref}`ValueError` if the color has both a
+        foreground and background color set.
+        """
+        if self.has_fg and self.has_bg:
+            raise ValueError("both foreground and background color are set")
+        if self._value_fg is not None:
+            return copy.replace(self, value_fg=None, value_bg=self._value_fg)  # type: ignore # https://github.com/python/mypy/issues/18304
+        return self
 
     def on(self, background_color: "Color") -> AnsiBase:
-        return self.fg() + background_color.bg()
+        """
+        Sets this color as a foreground color and adds `background_color` as
+        the background color.
+
+        This will raise {py:ref}`ValueError` if this or the other color has
+        both a foreground and background color set.
+        """
+        return copy.replace(self, value_bg=background_color.bg()._value_bg)  # type: ignore # https://github.com/python/mypy/issues/18304
 
     @classmethod
     @abstractmethod
@@ -62,41 +102,23 @@ class Color[T](AnsiBase, ABC):
 
     @override
     def __add__(self, other: AnsiBase) -> AnsiBase:
-        return ansi.empty() + self + other
+        if isinstance(other, Color):
+            if (self.has_fg and self.has_bg) or (other.has_fg and self.has_bg):
+                raise ValueError("both foreground and background color are set")
+            if self.has_fg:
+                return self.on(other)
+            return other.on(self)
+        return super().__add__(other)
 
-@define(init=False)
+@frozen(init=False, hash=True)
 class ColorBasic(Color[int]):
-    _value_fg: int | None
-    _value_bg: int | None
-
-    def __init__(self, value: int):
-        self.__attrs_init__(value_fg=value + 30, value_bg=None)
-
-    @override
-    def bg(self) -> Self:
-        if self._value_bg is None:
-            assert isinstance(self._value_fg, int)
-            self._value_bg = self._value_fg + 10
-            self._value_fg = None
-        assert self._value_fg is None
-        return self
-
-    @override
-    def fg(self) -> Self:
-        if self._value_fg is None:
-            assert isinstance(self._value_bg, int)
-            self._value_fg = self._value_bg - 10
-            self._value_bg = None
-        assert self._value_bg is None
-        return self
-
     @override
     def activate(self) -> set[str]:
         res = set()
         if (value := self._value_fg) is not None:
-            res.add(f"\x1b[{value}m")
+            res.add(f"\x1b[{value + 30}m")
         if (value := self._value_bg) is not None:
-            res.add(f"\x1b[{value}m")
+            res.add(f"\x1b[{value + 40}m")
         return res
 
     @override
@@ -121,16 +143,10 @@ class ColorBasic(Color[int]):
             (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
             for color in _color_space.basic),
             key=lambda distance: distance[0])
-        return cls(id)
+        return cls(id, None)
 
-@define(init=False)
-class ColorExtended(Color):
-    _value_fg: int | None
-    _value_bg: int | None
-
-    def __init__(self, value: int):
-        self.__attrs_init__(value_fg=value, value_bg=None)
-
+@frozen(init=False, hash=True)
+class ColorExtended(Color[int]):
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -141,22 +157,6 @@ class ColorExtended(Color):
         if other == ColorRGB:
             return False
         raise RuntimeError(f"unknown class {other!r}")
-
-    @override
-    def bg(self) -> Self:
-        if self._value_bg is None:
-            self._value_bg = self._value_fg
-            self._value_fg = None
-        assert self._value_fg is None
-        return self
-
-    @override
-    def fg(self) -> Self:
-        if self._value_fg is None:
-            self._value_fg = self._value_bg
-            self._value_bg = None
-        assert self._value_bg is None
-        return self
 
     @override
     def activate(self) -> set[str]:
@@ -178,17 +178,11 @@ class ColorExtended(Color):
             (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
             for color in _color_space.extended),
             key=lambda distance: distance[0])
-        return cls(id)
+        return cls(id, None)
 
 
-@define(init=False)
-class ColorRGB(Color):
-    _value_fg: _RGBTuple | None
-    _value_bg: _RGBTuple | None
-    
-    def __init__(self, r: int, g: int, b: int):
-        self.__attrs_init__(value_fg=_RGBTuple(r, g, b), value_bg=None)
-
+@frozen(init=False, hash=True)
+class ColorRGB(Color[_RGBTuple]):
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -199,22 +193,6 @@ class ColorRGB(Color):
         if other == ColorRGB:
             return True
         raise RuntimeError(f"unknown class {other!r}")
-
-    @override
-    def bg(self) -> Self:
-        if self._value_bg is None:
-            self._value_bg = self._value_fg
-            self._value_fg = None
-        assert self._value_fg is None
-        return self
-
-    @override
-    def fg(self) -> Self:
-        if self._value_fg is None:
-            self._value_fg = self._value_bg
-            self._value_bg = None
-        assert self._value_bg is None
-        return self
 
     @override
     def activate(self) -> set[str]:
@@ -232,7 +210,7 @@ class ColorRGB(Color):
     @override
     @classmethod
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        return cls(r, g, b)
+        return cls(_RGBTuple(r, g, b), None)
 
 
 def _supported_colorspace(stream: IO) -> type[Color]:
