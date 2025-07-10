@@ -4,12 +4,19 @@ from typing import IO, Self, override
 from math import sqrt
 from . import ansi
 from .ansi import AnsiBase
+from attrs import define
 
 
 type RGB = tuple[int, int, int] | int
 
 enforced_color_class: type["Color"] | None = None
 
+
+@define(hash=True, eq=True, slots=True)
+class _RGBTuple:
+    r: int
+    g: int
+    b: int
 
 class Color[T](AnsiBase, ABC):
     _value_fg: T | None
@@ -57,6 +64,7 @@ class Color[T](AnsiBase, ABC):
         return ansi.empty() + self + other
 
 
+@define
 class ColorBasic(Color[int]):
     def __init__(self, value: int):
         self._value_fg: int | None = 30 + value
@@ -138,11 +146,17 @@ class ColorExtended(Color):
     @override
     @classmethod
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        # TODO
-        return cls(0)
+        return cls()
 
 
+@define(init=False)
 class ColorRGB(Color):
+    _value_fg: _RGBTuple | None
+    _value_bg: _RGBTuple | None
+    
+    def __init__(self, r: int, g: int, b: int):
+        self.__attrs_init__(value_fg=_RGBTuple(r, g, b), value_bg=None)
+
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -153,6 +167,40 @@ class ColorRGB(Color):
         if other == ColorRGB:
             return True
         raise RuntimeError(f"unknown class {other!r}")
+
+    @override
+    def bg(self) -> Self:
+        if self._value_bg is None:
+            self._value_bg = self._value_fg
+            self._value_fg = None
+        assert self._value_fg is None
+        return self
+
+    @override
+    def fg(self) -> Self:
+        if self._value_fg is None:
+            self._value_fg = self._value_bg
+            self._value_bg = None
+        assert self._value_bg is None
+        return self
+
+    @override
+    def activate(self) -> set[str]:
+        res = set()
+        if (value := self._value_fg) is not None:
+            res.add(f"\x1b[38;2;{value.r};{value.g};{value.b}m")
+        if (value := self._value_bg) is not None:
+            res.add(f"\x1b[48;2;{value.r};{value.g};{value.b}m")
+        return res
+
+    @override
+    def deactivate(self) -> set[str]:
+        return {"\x1b[0m"}
+
+    @override
+    @classmethod
+    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
+        return cls(r, g, b)
 
 
 def _supported_colorspace(stream: IO) -> type[Color]:
