@@ -32,10 +32,22 @@ class AnsiBase(ABC):
 
     @classmethod
     def is_supported(cls, stream: IO | None = None) -> bool:
+        """
+        Returns `True` when this ANSI sequence is supported.
+
+        # References
+
+        - <https://no-color.org/>
+        - <https://force-color.org/>
+        """
         possible_stream: IO = stream or sys.stdout
 
         # Check for environment variables
         if os.getenv("NO_COLOR"):
+            return False
+        if os.getenv("FORCE_COLOR"):
+            return True
+        if os.getenv("TERM") == "dumb":
             return False
 
         # Check if stream is a terminal

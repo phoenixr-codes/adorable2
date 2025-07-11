@@ -1,6 +1,7 @@
 """Classes and utilities related to ANSI colors specifically."""
 
 import sys
+import os
 import copy
 from abc import ABC, abstractmethod
 from typing import IO, Self, override
@@ -31,9 +32,20 @@ class Color[T](AnsiBase, ABC):
         """
         Checks whether this color will likely/unlikely be displayed correctly.
         """
-        if not super().is_supported(stream=stream):
+        possible_stream: IO = stream or sys.stdout
+
+        # Check for environment variables
+        if os.getenv("NO_COLOR"):
             return False
-        return _supported_colorspace(stream or sys.stdout).supersedes(cls)
+        if os.getenv("FORCE_COLOR"):
+            return True
+
+        # Check if stream is a terminal
+        if not possible_stream.isatty():
+            return False
+
+        supported_colorspace = _supported_colorspace(possible_stream)
+        return bool(supported_colorspace and supported_colorspace.supersedes(cls))
 
     @classmethod
     @abstractmethod
@@ -73,7 +85,7 @@ class Color[T](AnsiBase, ABC):
             return copy.replace(self, value_fg=None, value_bg=self._value_fg)  # type: ignore # https://github.com/python/mypy/issues/18304
         return self
 
-    def on(self, background_color: "Color") -> AnsiBase:
+    def on(self, background_color: "Color") -> Self:
         """
         Sets this color as a foreground color and adds `background_color` as
         the background color.
@@ -81,6 +93,8 @@ class Color[T](AnsiBase, ABC):
         This will raise {py:ref}`ValueError` if this or the other color has
         both a foreground and background color set.
         """
+        if self.has_fg and self.has_bg:
+            raise ValueError("both foreground and background color are set")
         return copy.replace(self, value_bg=background_color.bg()._value_bg)  # type: ignore # https://github.com/python/mypy/issues/18304
 
     @classmethod
@@ -128,6 +142,8 @@ class ColorBasic(Color[int]):
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
+        if other == Colorless:
+            return True
         if other == ColorBasic:
             return True
         if other == ColorExtended:
@@ -150,6 +166,8 @@ class ColorExtended(Color[int]):
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
+        if other == Colorless:
+            return True
         if other == ColorBasic:
             return True
         if other == ColorExtended:
@@ -186,6 +204,8 @@ class ColorRGB(Color[_RGBTuple]):
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
+        if other == Colorless:
+            return True
         if other == ColorBasic:
             return True
         if other == ColorExtended:
@@ -212,11 +232,20 @@ class ColorRGB(Color[_RGBTuple]):
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
         return cls(_RGBTuple(r, g, b), None)
 
+@frozen(hash=True)
+class Colorless(Color):
+    ...
 
 def _supported_colorspace(stream: IO) -> type[Color]:
     if enforced_color_class is not None:
         return enforced_color_class
-    return ColorRGB
+    if os.getenv("COLORTERM") in {"truecolor", "24bit"} or os.getenv("TERM") in {"direct", "truecolor"} or os.getenv("TERM_PROGRAM") == "iTerm.app":
+        return ColorRGB
+    if os.getenv("TERM") in {"256", "256color"} or os.getenv("TERM_PROGRAM") == "Apple_Terminal":
+        return ColorExtended
+    if os.getenv("COLORTERM") is not None or os.getenv("TERM") != "cygwin":
+        return ColorBasic
+    return Colorless
 
 def from_rgb(rgb: RGB) -> Color:
     # TODO: links in doc don't work yet
