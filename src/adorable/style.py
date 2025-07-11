@@ -1,11 +1,11 @@
 from .ansi import AnsiBase
 from . import ansi
-from attrs import define, field
+from attrs import frozen
 from typing import override, Self
 
+@frozen(hash=True)
 class Style(AnsiBase):
-    def __init__(self, value: int):
-        self._value = value
+    _value: int
 
     @override
     def activate(self) -> set[str]:

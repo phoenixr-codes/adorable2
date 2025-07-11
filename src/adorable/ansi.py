@@ -20,7 +20,7 @@ class AnsiBase(ABC):
     def deactivate(self) -> set[str]: ...
 
     def __add__(self, other: "AnsiBase") -> "AnsiBase":
-        return empty() + other
+        return empty() + self + other
 
     @property
     def begin(self) -> str:

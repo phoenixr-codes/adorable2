@@ -110,7 +110,7 @@ class Color[T](AnsiBase, ABC):
             return other.on(self)
         return super().__add__(other)
 
-@frozen(init=False, hash=True)
+@frozen(hash=True)
 class ColorBasic(Color[int]):
     @override
     def activate(self) -> set[str]:
@@ -145,7 +145,7 @@ class ColorBasic(Color[int]):
             key=lambda distance: distance[0])
         return cls(id, None)
 
-@frozen(init=False, hash=True)
+@frozen(hash=True)
 class ColorExtended(Color[int]):
     @override
     @classmethod
@@ -181,7 +181,7 @@ class ColorExtended(Color[int]):
         return cls(id, None)
 
 
-@frozen(init=False, hash=True)
+@frozen(hash=True)
 class ColorRGB(Color[_RGBTuple]):
     @override
     @classmethod

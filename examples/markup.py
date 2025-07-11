@@ -8,5 +8,5 @@ print(f"Hello {ColorBasic.from_rgb((0, 255, 0)):successful} world")
 print(f"Hello {ColorExtended.from_rgb((255, 0, 255)):interesting} world")
 print(f"Hello {BOLD:important} world")
 
-awesome = (RED + BLACK) + BOLD # FIXME
+awesome = RED + BLACK + BOLD
 print(f"{awesome:Hello}")
