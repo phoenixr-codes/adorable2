@@ -34,12 +34,6 @@ class Color[T](AnsiBase, ABC):
         """
         possible_stream: IO = stream or sys.stdout
 
-        # Check for environment variables
-        if os.getenv("NO_COLOR"):
-            return False
-        if os.getenv("FORCE_COLOR"):
-            return True
-
         # Check if stream is a terminal
         if not possible_stream.isatty():
             return False
@@ -150,7 +144,7 @@ class ColorBasic(Color[int]):
             return False
         if other == ColorRGB:
             return False
-        raise RuntimeError(f"unknown class {other!r}")
+        raise ValueError(f"unknown class {other!r}")
 
     @override
     @classmethod
@@ -212,7 +206,7 @@ class ColorRGB(Color[_RGBTuple]):
             return True
         if other == ColorRGB:
             return True
-        raise RuntimeError(f"unknown class {other!r}")
+        raise ValueError(f"unknown class {other!r}")
 
     @override
     def activate(self) -> set[str]:
@@ -234,11 +228,36 @@ class ColorRGB(Color[_RGBTuple]):
 
 @frozen(hash=True)
 class Colorless(Color):
-    ...
+    @override
+    @classmethod
+    def supersedes(cls, other: type[Color]) -> bool:
+        if other == Colorless:
+            return True
+        if other == ColorBasic:
+            return False
+        if other == ColorExtended:
+            return False
+        if other == ColorRGB:
+            return False
+        raise ValueError(f"unknown class {other!r}")
+
 
 def _supported_colorspace(stream: IO) -> type[Color]:
     if enforced_color_class is not None:
         return enforced_color_class
+    if os.getenv("NO_COLOR"):
+        return Colorless
+    if os.getenv("FORCE_COLOR") in {"true", "1"}:
+        return ColorBasic
+    if os.getenv("FORCE_COLOR") == "2":
+        return ColorExtended
+    if os.getenv("FORCE_COLOR") == "3":
+        return ColorRGB
+    if (clicolor_force := os.getenv("CLICOLOR_FORCE")) is not None:
+        if clicolor_force == "0":
+            return Colorless
+        else:
+            return ColorBasic
     if os.getenv("COLORTERM") in {"truecolor", "24bit"} or os.getenv("TERM") in {"direct", "truecolor"} or os.getenv("TERM_PROGRAM") == "iTerm.app":
         return ColorRGB
     if os.getenv("TERM") in {"256", "256color"} or os.getenv("TERM_PROGRAM") == "Apple_Terminal":

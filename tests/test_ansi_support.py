@@ -83,7 +83,7 @@ def test_force_color_env() -> None:
             assert color._supported_colorspace(sys.stdout) == color.ColorRGB
 
 def test_clicolor_force_env() -> None:
-    with env({"CLICOLOR_FORCE": "1"}):
+    with env({"CLICOLOR_FORCE": "1"}, isolated=True):
         assert color.Colorless.is_supported()
         assert color.ColorBasic.is_supported()
         assert not color.ColorExtended.is_supported()
@@ -91,7 +91,7 @@ def test_clicolor_force_env() -> None:
         assert style.Style.is_supported()
         assert color._supported_colorspace(sys.stdout) == color.ColorBasic
 
-    with env({"CLICOLOR_FORCE": "0"}):
+    with env({"CLICOLOR_FORCE": "0"}, isolated=True):
         assert color.Colorless.is_supported()
         assert not color.ColorBasic.is_supported()
         assert not color.ColorExtended.is_supported()
