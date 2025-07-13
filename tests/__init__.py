@@ -1,4 +1,8 @@
 import os
+import io
+import typing
+from attrs import define, Factory
+from typing import override
 from collections.abc import Mapping
 from contextlib import contextmanager
 
@@ -31,3 +35,11 @@ def env(environ: Mapping[str, str], *, isolated: bool = False):
     finally:
         os.environ.clear()
         os.environ.update(original_env)
+
+@define(weakref_slot=False)
+class FakeTTY(io.TextIOWrapper):
+    buffer: typing.IO[bytes] = Factory(io.BytesIO)
+
+    @override
+    def isatty(self) -> bool:
+        return True

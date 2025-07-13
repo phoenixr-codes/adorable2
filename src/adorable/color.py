@@ -39,7 +39,7 @@ class Color[T](AnsiBase, ABC):
             return False
 
         supported_colorspace = _supported_colorspace(possible_stream)
-        return bool(supported_colorspace and supported_colorspace.supersedes(cls))
+        return supported_colorspace.supersedes(cls)
 
     @classmethod
     @abstractmethod
@@ -247,12 +247,19 @@ def _supported_colorspace(stream: IO) -> type[Color]:
         return enforced_color_class
     if os.getenv("NO_COLOR"):
         return Colorless
+    if os.getenv("FORCE_COLOR") in {"false", "0"}:
+        return Colorless
     if os.getenv("FORCE_COLOR") in {"true", "1"}:
         return ColorBasic
     if os.getenv("FORCE_COLOR") == "2":
         return ColorExtended
-    if os.getenv("FORCE_COLOR") == "3":
-        return ColorRGB
+    if (force_color := os.getenv("FORCE_COLOR")) is not None:
+        try:
+            integer = int(force_color)
+        except ValueError:
+            integer = 0
+        if integer >= 3:
+            return ColorRGB
     if (clicolor_force := os.getenv("CLICOLOR_FORCE")) is not None:
         if clicolor_force == "0":
             return Colorless

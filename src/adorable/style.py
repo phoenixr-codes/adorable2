@@ -1,7 +1,7 @@
 from .ansi import AnsiBase
-from . import ansi
+from . import ansi, color
 from attrs import frozen
-from typing import override, Self
+from typing import override, Self, IO
 
 @frozen(hash=True)
 class Style(AnsiBase):
@@ -14,6 +14,14 @@ class Style(AnsiBase):
     @override
     def deactivate(self) -> set[str]:
         return {"\x1b[0m"}
+
+    @override
+    @classmethod
+    def is_supported(cls, stream: IO | None = None) -> bool:
+        """
+        Checks whether this style will likely/unlikely be displayed correctly.
+        """
+        return color.ColorBasic.is_supported(stream)
 
     @override
     def __add__(self, other: AnsiBase) -> AnsiBase:
