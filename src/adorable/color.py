@@ -14,6 +14,14 @@ type RGB = tuple[int, int, int] | int
 
 enforced_color_class: type["Color"] | None = None
 
+def _closest_rgb[Key](target: tuple[int, int, int], palette: _color_space.ColorSpace[Key]) -> Key:
+    (r, g, b) = target
+    (_distance, (_rgb, key)) = min((
+        (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
+        for color in palette),
+        key=lambda x: x[0])
+    return key
+
 
 @define(hash=True, eq=True, slots=True)
 class _RGBTuple:
@@ -149,11 +157,7 @@ class ColorBasic(Color[int]):
     @override
     @classmethod
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        (_distance, (_rgb, id)) = min((
-            (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
-            for color in _color_space.basic),
-            key=lambda distance: distance[0])
-        return cls(id, None)
+        return cls(_closest_rgb((r, g, b), _color_space.basic), None)
 
 @frozen(hash=True)
 class ColorExtended(Color[int]):
@@ -186,11 +190,7 @@ class ColorExtended(Color[int]):
     @override
     @classmethod
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        (_distance, (_rgb, id)) = min((
-            (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
-            for color in _color_space.extended),
-            key=lambda distance: distance[0])
-        return cls(id, None)
+        return cls(_closest_rgb((r, g, b), _color_space.extended), None)
 
 
 @frozen(hash=True)

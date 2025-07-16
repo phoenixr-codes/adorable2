@@ -3,7 +3,7 @@
 from typing import Final
 from collections.abc import Iterable
 
-type ColorSpace[T] = Iterable[tuple[tuple[int, int, int], T]]
+type ColorSpace[Key] = Iterable[tuple[tuple[int, int, int], Key]]
 
 basic: Final[ColorSpace[int]] = [
     ((000, 000, 000), 0),
