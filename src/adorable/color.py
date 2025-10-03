@@ -31,6 +31,11 @@ class _RGBTuple:
 
 @frozen(hash=True)
 class Color[T](AnsiBase, ABC):
+    """
+    The base class for colors.
+
+    A color consists of one of or both a foreground and background color.
+    """
     _value_fg: T | None
     _value_bg: T | None
 
@@ -51,21 +56,31 @@ class Color[T](AnsiBase, ABC):
 
     @classmethod
     @abstractmethod
-    def supersedes(cls, other: type["Color"]) -> bool: ...
+    def supersedes(cls, other: type["Color"]) -> bool:
+        """
+        Returns `True` when this color set is a subset or the same set of
+        `other`.
+        """
 
     @property
     def has_fg(self) -> bool:
+        """
+        Returns `True` when this color has a foreground color.
+        """
         return self._value_fg is not None
 
     @property
     def has_bg(self) -> bool:
+        """
+        Returns `True` when this color has a background color.
+        """
         return self._value_bg is not None
 
     def fg(self) -> Self:
         """
         Uses the color as a foreground (text) color.
 
-        This will raise {py:ref}`ValueError` if the color has both a
+        This will raise {py:class}`ValueError` if the color has both a
         foreground and background color set.
         """
         if self.has_fg and self.has_bg:
@@ -78,7 +93,7 @@ class Color[T](AnsiBase, ABC):
         """
         Uses the color as a background color.
 
-        This will raise {py:ref}`ValueError` if the color has both a
+        This will raise {py:class}`ValueError` if the color has both a
         foreground and background color set.
         """
         if self.has_fg and self.has_bg:
@@ -92,7 +107,7 @@ class Color[T](AnsiBase, ABC):
         Sets this color as a foreground color and adds `background_color` as
         the background color.
 
-        This will raise {py:ref}`ValueError` if this or the other color has
+        This will raise {py:class}`ValueError` if this or the other color has
         both a foreground and background color set.
         """
         if self.has_fg and self.has_bg:
@@ -106,6 +121,10 @@ class Color[T](AnsiBase, ABC):
 
     @classmethod
     def from_rgb(cls, rgb: RGB) -> Self:
+        """
+        Constructs the by this color set nearest representable color from an RGB
+        value.
+        """
         if isinstance(rgb, int):
             r = (rgb >> 16) & 0xFF
             g = (rgb >> 8) & 0xFF
@@ -128,6 +147,11 @@ class Color[T](AnsiBase, ABC):
 
 @frozen(hash=True)
 class ColorBasic(Color[int]):
+    """
+    The basic color set (8 different colors).
+
+    Note that the appearance may differ depending on the user's preference.
+    """
     @override
     def activate(self) -> set[str]:
         res = set()
@@ -148,6 +172,8 @@ class ColorBasic(Color[int]):
             return True
         if other == ColorBasic:
             return True
+        if other == ColorSystem:
+            return False
         if other == ColorExtended:
             return False
         if other == ColorRGB:
@@ -159,14 +185,60 @@ class ColorBasic(Color[int]):
     def _from_rgb(cls, r: int, g: int, b: int) -> Self:
         return cls(_closest_rgb((r, g, b), _color_space.basic), None)
 
-@frozen(hash=True)
-class ColorExtended(Color[int]):
+@frozen
+class ColorSystem(Color[int]):
+    """
+    The Xterm system color set (8 different colors with bright variants).
+
+    Note that the appearance may differ depending on the user's preference.
+    """
+    @override
+    def activate(self) -> set[str]:
+        res = set()
+        if (value := self._value_fg) is not None:
+            res.add(f"\x1b[{value + 90}m")
+        if (value := self._value_bg) is not None:
+            res.add(f"\x1b[{value + 100}m")
+        return res
+
+    @override
+    def deactivate(self) -> set[str]:
+        return {"\x1b[0m"}
+
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
         if other == Colorless:
             return True
         if other == ColorBasic:
+            return True
+        if other == ColorSystem:
+            return True
+        if other == ColorExtended:
+            return False
+        if other == ColorRGB:
+            return False
+        raise ValueError(f"unknown class {other!r}")
+
+    @override
+    @classmethod
+    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
+        return cls(_closest_rgb((r, g, b), _color_space.system), None)
+
+
+@frozen(hash=True)
+class ColorExtended(Color[int]):
+    """
+    The extended color set (256 different colors).
+    """
+    @override
+    @classmethod
+    def supersedes(cls, other: type[Color]) -> bool:
+        if other == Colorless:
+            return True
+        if other == ColorBasic:
+            return True
+        if other == ColorSystem:
             return True
         if other == ColorExtended:
             return True
@@ -195,12 +267,17 @@ class ColorExtended(Color[int]):
 
 @frozen(hash=True)
 class ColorRGB(Color[_RGBTuple]):
+    """
+    The RGB color set.
+    """
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
         if other == Colorless:
             return True
         if other == ColorBasic:
+            return True
+        if other == ColorSystem:
             return True
         if other == ColorExtended:
             return True
@@ -228,6 +305,9 @@ class ColorRGB(Color[_RGBTuple]):
 
 @frozen(hash=True)
 class Colorless(Color):
+    """
+    The empty color set (no colors at all).
+    """
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -280,9 +360,9 @@ def from_rgb(rgb: RGB) -> Color:
 
     This function guesses the largest color space that is supported. If you
     want to manually choose the color space, use
-    {py:meth}`adorable.ColorBasic.from_rgb`,
-    {py:meth}`adorable.ColorExtended.from_rgb` or
-    {py:meth}`adorable.ColorRGB.from_rgb`.
+    {py:meth}`adorable.color.ColorBasic.from_rgb`,
+    {py:meth}`adorable.color.ColorExtended.from_rgb` or
+    {py:meth}`adorable.color.ColorRGB.from_rgb`.
 
     # Examples
 

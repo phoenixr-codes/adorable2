@@ -5,6 +5,11 @@ from typing import override, Self, IO
 
 @frozen(hash=True)
 class Style(AnsiBase):
+    """
+    Appearance of text (e.g. bold, italic).
+
+    Unlike colors, styles can be stacked.
+    """
     _value: int
 
     @override

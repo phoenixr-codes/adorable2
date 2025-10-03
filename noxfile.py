@@ -20,3 +20,9 @@ def lint(session: nox.Session) -> None:
     session.install(".[dev]")
     session.run("mypy", ".")
     session.run("ruff", "check")
+
+
+@nox.session
+def docs(session: nox.Session) -> None:
+    session.install(".[dev]")
+    session.run("sphinx-build", "-M", "html", "docs/source", "docs/build")

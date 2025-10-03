@@ -68,4 +68,7 @@ class Ansi(AnsiBase):
 
 
 def empty() -> Ansi:
+    """
+    Utility function to return an empty dummy ansi object.
+    """
     return Ansi()
