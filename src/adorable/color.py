@@ -21,18 +21,23 @@ class _RGBTuple:
 
     @classmethod
     def from_string(cls, string: str):
-        # TODO: proper error handling
         string = string.removeprefix("#")
         if len(string) == 3:
-            r = int(string[0:1], 16)
-            g = int(string[1:2], 16)
-            b = int(string[2:3], 16)
+            try:
+                r = int(string[0:1], 16)
+                g = int(string[1:2], 16)
+                b = int(string[2:3], 16)
+            except ValueError:
+                raise ValueError(f"invalid hex digit in {string!r}")
         elif len(string) == 6:
-            r = int(string[0:2], 16)
-            g = int(string[2:4], 16)
-            b = int(string[4:6], 16)
+            try:
+                r = int(string[0:2], 16)
+                g = int(string[2:4], 16)
+                b = int(string[4:6], 16)
+            except ValueError:
+                raise ValueError(f"invalid hex digit in {string!r}")
         else:
-            raise ValueError("")
+            raise ValueError(f"expected 3 or 6 hex digits; got {len(string)}")
         return cls(r, g, b)
 
     @classmethod
