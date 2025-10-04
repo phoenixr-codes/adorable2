@@ -6,6 +6,7 @@ from typing import IO
 from . import env, FakeTTY
 
 # TODO: tests with mixed env vars
+# TOOD: ColorSystem
 
 output: IO = FakeTTY()
 
@@ -26,7 +27,42 @@ def test_no_color_env() -> None:
         assert not style.Style.is_supported(output)
         assert color._supported_colorspace(sys.stdout) == color.Colorless
 
+def test_adorable_color_env() -> None:
+    with env({"ADORABLE_COLOR": "Colorless"}, isolated=True):
+        assert color.Colorless.is_supported(output)
+        assert not color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
+        assert not color.ColorExtended.is_supported(output)
+        assert not color.ColorRGB.is_supported(output)
     
+    with env({"ADORABLE_COLOR": "ColorBasic"}, isolated=True):
+        assert color.Colorless.is_supported(output)
+        assert color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
+        assert not color.ColorExtended.is_supported(output)
+        assert not color.ColorRGB.is_supported(output)
+
+    with env({"ADORABLE_COLOR": "ColorSystem"}, isolated=True):
+        assert color.Colorless.is_supported(output)
+        assert color.ColorBasic.is_supported(output)
+        assert color.ColorSystem.is_supported(output)
+        assert not color.ColorExtended.is_supported(output)
+        assert not color.ColorRGB.is_supported(output)
+    
+    with env({"ADORABLE_COLOR": "ColorExtended"}, isolated=True):
+        assert color.Colorless.is_supported(output)
+        assert color.ColorBasic.is_supported(output)
+        assert color.ColorSystem.is_supported(output)
+        assert color.ColorExtended.is_supported(output)
+        assert not color.ColorRGB.is_supported(output)
+
+    with env({"ADORABLE_COLOR": "ColorRGB"}, isolated=True):
+        assert color.Colorless.is_supported(output)
+        assert color.ColorBasic.is_supported(output)
+        assert color.ColorSystem.is_supported(output)
+        assert color.ColorExtended.is_supported(output)
+        assert color.ColorRGB.is_supported(output)
+
 def test_force_color_env() -> None:
     with env({"FORCE_COLOR": "true"}, isolated=True):
         assert color.Colorless.is_supported(output)

@@ -1,6 +1,10 @@
 """Collection of famous color palettes."""
 
-from adorable.color import RGB
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from adorable.color import RGB
 
 # https://catppuccin.com/palette/#flavor-latte
 catppuccin_latte: dict[str, RGB] = dict(

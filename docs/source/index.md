@@ -1,7 +1,8 @@
-adorable2
-=========
+# adorable2
 
-Hello
+```{include} ../../README.md
+:start-line: 2
+```
 
 ```{toctree}
 :maxdepth: 2

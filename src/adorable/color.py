@@ -6,28 +6,57 @@ import copy
 from abc import ABC, abstractmethod
 from typing import IO, Self, override
 from math import sqrt
-from . import ansi, _color_space
+from . import _color_space
 from .ansi import AnsiBase
+from .palettes import web as web_color
 from attrs import define, frozen
 
-type RGB = tuple[int, int, int] | int
-
-enforced_color_class: type["Color"] | None = None
-
-def _closest_rgb[Key](target: tuple[int, int, int], palette: _color_space.ColorSpace[Key]) -> Key:
-    (r, g, b) = target
-    (_distance, (_rgb, key)) = min((
-        (sqrt((r - color[0][0])**2 + (g - color[0][1])**2 + (b - color[0][2])**2), color)
-        for color in palette),
-        key=lambda x: x[0])
-    return key
-
+type RGB = tuple[int, int, int] | int | str
 
 @define(hash=True, eq=True, slots=True)
 class _RGBTuple:
     r: int
     g: int
     b: int
+
+    @classmethod
+    def from_string(cls, string: str):
+        # TODO: proper error handling
+        string = string.removeprefix("#")
+        if len(string) == 3:
+            r = int(string[0:1], 16)
+            g = int(string[1:2], 16)
+            b = int(string[2:3], 16)
+        elif len(string) == 6:
+            r = int(string[0:2], 16)
+            g = int(string[2:4], 16)
+            b = int(string[4:6], 16)
+        else:
+            raise ValueError("")
+        return cls(r, g, b)
+
+    @classmethod
+    def from_int(cls, code: int):
+        r = (code >> 16) & 0xFF
+        g = (code >> 8) & 0xFF
+        b = code & 0xFF
+        return cls(r, g, b)
+
+enforced_color_class: type["Color"] | None = None
+
+def _closest_rgb[Key](target: _RGBTuple, palette: _color_space.ColorSpace[Key]) -> Key:
+    (_distance, (_rgb, key)) = min((
+        (sqrt((target.r - color[0][0])**2 + (target.g - color[0][1])**2 + (target.b - color[0][2])**2), color)
+        for color in palette),
+        key=lambda x: x[0])
+    return key
+
+def _parse_rgb(text: str, /) -> tuple[int, int, int]:
+    text = text.removeprefix("#")
+    r = int(text[0:2], 16)
+    g = int(text[2:4], 16)
+    b = int(text[4:6], 16)
+    return (r, g, b)
 
 @frozen(hash=True)
 class Color[T](AnsiBase, ABC):
@@ -116,7 +145,7 @@ class Color[T](AnsiBase, ABC):
 
     @classmethod
     @abstractmethod
-    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
+    def _from_rgb(cls, rgb: _RGBTuple) -> Self:
         ...
 
     @classmethod
@@ -126,14 +155,19 @@ class Color[T](AnsiBase, ABC):
         value.
         """
         if isinstance(rgb, int):
-            r = (rgb >> 16) & 0xFF
-            g = (rgb >> 8) & 0xFF
-            b = rgb & 0xFF
+            color = _RGBTuple.from_int(rgb)
+        elif isinstance(rgb, str):
+            color = _RGBTuple.from_string(rgb)
         else:
             r = rgb[0]
             g = rgb[1]
             b = rgb[2]
-        return cls._from_rgb(r, g, b)
+            color = _RGBTuple(r, g, b)
+        return cls._from_rgb(color)
+
+    @classmethod
+    def from_name(cls, name: str) -> Self:
+        return cls.from_rgb(web_color[name.lower()])
 
     @override
     def __add__(self, other: AnsiBase) -> AnsiBase:
@@ -182,8 +216,8 @@ class ColorBasic(Color[int]):
 
     @override
     @classmethod
-    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        return cls(_closest_rgb((r, g, b), _color_space.basic), None)
+    def _from_rgb(cls, rgb: _RGBTuple) -> Self:
+        return cls(_closest_rgb(rgb, _color_space.basic), None)
 
 @frozen
 class ColorSystem(Color[int]):
@@ -222,8 +256,8 @@ class ColorSystem(Color[int]):
 
     @override
     @classmethod
-    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        return cls(_closest_rgb((r, g, b), _color_space.system), None)
+    def _from_rgb(cls, rgb: _RGBTuple) -> Self:
+        return cls(_closest_rgb(rgb, _color_space.system), None)
 
 
 @frozen(hash=True)
@@ -261,8 +295,8 @@ class ColorExtended(Color[int]):
 
     @override
     @classmethod
-    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        return cls(_closest_rgb((r, g, b), _color_space.extended), None)
+    def _from_rgb(cls, rgb: _RGBTuple) -> Self:
+        return cls(_closest_rgb(rgb, _color_space.extended), None)
 
 
 @frozen(hash=True)
@@ -300,8 +334,8 @@ class ColorRGB(Color[_RGBTuple]):
 
     @override
     @classmethod
-    def _from_rgb(cls, r: int, g: int, b: int) -> Self:
-        return cls(_RGBTuple(r, g, b), None)
+    def _from_rgb(cls, rgb: _RGBTuple) -> Self:
+        return cls(rgb, None)
 
 @frozen(hash=True)
 class Colorless(Color):
@@ -315,6 +349,8 @@ class Colorless(Color):
             return True
         if other == ColorBasic:
             return False
+        if other == ColorSystem:
+            return False
         if other == ColorExtended:
             return False
         if other == ColorRGB:
@@ -323,8 +359,15 @@ class Colorless(Color):
 
 
 def _supported_colorspace(stream: IO) -> type[Color]:
+    # TODO: system colors
     if enforced_color_class is not None:
         return enforced_color_class
+    if (value := os.getenv("ADORABLE_COLOR")) is not None:
+        if value == "Colorless": return Colorless
+        if value == "ColorBasic": return ColorBasic
+        if value == "ColorSystem": return ColorSystem
+        if value == "ColorExtended": return ColorExtended
+        if value == "ColorRGB": return ColorRGB
     if os.getenv("NO_COLOR"):
         return Colorless
     if os.getenv("FORCE_COLOR") in {"false", "0"}:
