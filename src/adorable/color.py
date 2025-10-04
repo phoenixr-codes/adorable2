@@ -51,13 +51,6 @@ def _closest_rgb[Key](target: _RGBTuple, palette: _color_space.ColorSpace[Key]) 
         key=lambda x: x[0])
     return key
 
-def _parse_rgb(text: str, /) -> tuple[int, int, int]:
-    text = text.removeprefix("#")
-    r = int(text[0:2], 16)
-    g = int(text[2:4], 16)
-    b = int(text[4:6], 16)
-    return (r, g, b)
-
 @frozen(hash=True)
 class Color[T](AnsiBase, ABC):
     """
