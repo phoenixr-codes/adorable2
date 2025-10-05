@@ -1,10 +1,11 @@
-import os
 import io
+import os
 import typing
-from attrs import define, Factory
-from typing import override
 from collections.abc import Mapping
 from contextlib import contextmanager
+from typing import override
+
+from attrs import Factory, define
 
 
 @contextmanager
@@ -35,6 +36,7 @@ def env(environ: Mapping[str, str], *, isolated: bool = False):
     finally:
         os.environ.clear()
         os.environ.update(original_env)
+
 
 @define(weakref_slot=False)
 class FakeTTY(io.TextIOWrapper):

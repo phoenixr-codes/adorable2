@@ -1,17 +1,20 @@
 """Classes and utilities related to ANSI colors specifically."""
 
-import sys
-import os
 import copy
+import os
+import sys
 from abc import ABC, abstractmethod
-from typing import IO, Self, override
 from math import sqrt
+from typing import IO, Self, override
+
+from attrs import define, frozen
+
 from . import _color_space
 from .ansi import AnsiBase
 from .palettes import web as web_color
-from attrs import define, frozen
 
 type RGB = tuple[int, int, int] | int | str
+
 
 @define(hash=True, eq=True, slots=True)
 class _RGBTuple:
@@ -47,14 +50,27 @@ class _RGBTuple:
         b = code & 0xFF
         return cls(r, g, b)
 
+
 enforced_color_class: type["Color"] | None = None
 
+
 def _closest_rgb[Key](target: _RGBTuple, palette: _color_space.ColorSpace[Key]) -> Key:
-    (_distance, (_rgb, key)) = min((
-        (sqrt((target.r - color[0][0])**2 + (target.g - color[0][1])**2 + (target.b - color[0][2])**2), color)
-        for color in palette),
-        key=lambda x: x[0])
+    (_distance, (_rgb, key)) = min(
+        (
+            (
+                sqrt(
+                    (target.r - color[0][0]) ** 2
+                    + (target.g - color[0][1]) ** 2
+                    + (target.b - color[0][2]) ** 2
+                ),
+                color,
+            )
+            for color in palette
+        ),
+        key=lambda x: x[0],
+    )
     return key
+
 
 @frozen(hash=True)
 class Color[T](AnsiBase, ABC):
@@ -63,6 +79,7 @@ class Color[T](AnsiBase, ABC):
 
     A color consists of one of or both a foreground and background color.
     """
+
     _value_fg: T | None
     _value_bg: T | None
 
@@ -143,8 +160,7 @@ class Color[T](AnsiBase, ABC):
 
     @classmethod
     @abstractmethod
-    def _from_rgb(cls, rgb: _RGBTuple) -> Self:
-        ...
+    def _from_rgb(cls, rgb: _RGBTuple) -> Self: ...
 
     @classmethod
     def from_rgb(cls, rgb: RGB) -> Self:
@@ -177,6 +193,7 @@ class Color[T](AnsiBase, ABC):
             return other.on(self)
         return super().__add__(other)
 
+
 @frozen(hash=True)
 class ColorBasic(Color[int]):
     """
@@ -184,6 +201,7 @@ class ColorBasic(Color[int]):
 
     Note that the appearance may differ depending on the user's preference.
     """
+
     @override
     def activate(self) -> set[str]:
         res = set()
@@ -217,6 +235,7 @@ class ColorBasic(Color[int]):
     def _from_rgb(cls, rgb: _RGBTuple) -> Self:
         return cls(_closest_rgb(rgb, _color_space.basic), None)
 
+
 @frozen
 class ColorSystem(Color[int]):
     """
@@ -224,6 +243,7 @@ class ColorSystem(Color[int]):
 
     Note that the appearance may differ depending on the user's preference.
     """
+
     @override
     def activate(self) -> set[str]:
         res = set()
@@ -263,6 +283,7 @@ class ColorExtended(Color[int]):
     """
     The extended color set (256 different colors).
     """
+
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -302,6 +323,7 @@ class ColorRGB(Color[_RGBTuple]):
     """
     The RGB color set.
     """
+
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -335,11 +357,13 @@ class ColorRGB(Color[_RGBTuple]):
     def _from_rgb(cls, rgb: _RGBTuple) -> Self:
         return cls(rgb, None)
 
+
 @frozen(hash=True)
 class Colorless(Color):
     """
     The empty color set (no colors at all).
     """
+
     @override
     @classmethod
     def supersedes(cls, other: type[Color]) -> bool:
@@ -361,11 +385,16 @@ def _supported_colorspace(stream: IO) -> type[Color]:
     if enforced_color_class is not None:
         return enforced_color_class
     if (value := os.getenv("ADORABLE_COLOR")) is not None:
-        if value == "Colorless": return Colorless
-        if value == "ColorBasic": return ColorBasic
-        if value == "ColorSystem": return ColorSystem
-        if value == "ColorExtended": return ColorExtended
-        if value == "ColorRGB": return ColorRGB
+        if value == "Colorless":
+            return Colorless
+        if value == "ColorBasic":
+            return ColorBasic
+        if value == "ColorSystem":
+            return ColorSystem
+        if value == "ColorExtended":
+            return ColorExtended
+        if value == "ColorRGB":
+            return ColorRGB
     if os.getenv("NO_COLOR"):
         return Colorless
     if os.getenv("FORCE_COLOR") in {"false", "0"}:
@@ -386,13 +415,21 @@ def _supported_colorspace(stream: IO) -> type[Color]:
             return Colorless
         else:
             return ColorBasic
-    if os.getenv("COLORTERM") in {"truecolor", "24bit"} or os.getenv("TERM") in {"direct", "truecolor"} or os.getenv("TERM_PROGRAM") == "iTerm.app":
+    if (
+        os.getenv("COLORTERM") in {"truecolor", "24bit"}
+        or os.getenv("TERM") in {"direct", "truecolor"}
+        or os.getenv("TERM_PROGRAM") == "iTerm.app"
+    ):
         return ColorRGB
-    if os.getenv("TERM") in {"256", "256color"} or os.getenv("TERM_PROGRAM") == "Apple_Terminal":
+    if (
+        os.getenv("TERM") in {"256", "256color"}
+        or os.getenv("TERM_PROGRAM") == "Apple_Terminal"
+    ):
         return ColorExtended
     if os.getenv("COLORTERM") is not None or os.getenv("TERM") != "cygwin":
         return ColorBasic
     return Colorless
+
 
 def from_rgb(rgb: RGB) -> Color:
     # TODO: links in doc don't work yet

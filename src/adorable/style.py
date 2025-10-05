@@ -1,7 +1,10 @@
-from .ansi import AnsiBase
-from . import ansi, color
+from typing import IO, Self, override
+
 from attrs import frozen
-from typing import override, Self, IO
+
+from . import ansi, color
+from .ansi import AnsiBase
+
 
 @frozen(hash=True)
 class Style(AnsiBase):
@@ -10,6 +13,7 @@ class Style(AnsiBase):
 
     Unlike colors, styles can be stacked.
     """
+
     _value: int
 
     @override

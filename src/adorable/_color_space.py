@@ -1,7 +1,7 @@
 """Color space of basic and extended ANSI colors"""
 
-from typing import Final
 from collections.abc import Iterable
+from typing import Final
 
 type ColorSpace[Key] = Iterable[tuple[tuple[int, int, int], Key]]
 
@@ -17,7 +17,7 @@ basic: Final[ColorSpace[int]] = [
 ]
 
 system: Final[ColorSpace[int]] = [
-    ((128,128,128), 0),
+    ((128, 128, 128), 0),
     ((255, 000, 000), 1),
     ((000, 255, 000), 2),
     ((255, 255, 000), 3),

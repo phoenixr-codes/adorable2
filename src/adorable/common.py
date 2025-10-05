@@ -25,7 +25,7 @@ __all__ = [
     "UNDERLINE",
     "BLINK",
     "HIDDEN",
-    "STRIKE"
+    "STRIKE",
 ]
 
 from .color import ColorBasic, ColorSystem
