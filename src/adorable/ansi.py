@@ -14,20 +14,24 @@ class AnsiBase(ABC):
         return f"{self.begin}{format_spec}{self.end}"
 
     @abstractmethod
-    def activate(self) -> set[str]: ...
+    def activate(self) -> set[str]:
+        """Returns a set of ANSI escape sequences that activate this."""
 
     @abstractmethod
-    def deactivate(self) -> set[str]: ...
+    def deactivate(self) -> set[str]:
+        """Returns a set of ANSI escape sequences that deactivate this."""
 
     def __add__(self, other: "AnsiBase") -> "AnsiBase":
         return empty() + self + other
 
     @property
     def begin(self) -> str:
+        """Returns the ANSI escape sequence(s) needed to enable this."""
         return "".join(self.activate())
 
     @property
     def end(self) -> str:
+        """Returns the ANSI escape sequence(s) needed to disable this."""
         return "".join(self.deactivate())
 
     @classmethod
@@ -45,6 +49,9 @@ class AnsiBase(ABC):
 
 @define
 class Ansi(AnsiBase):
+    """
+    A wrapper around one or usually multiple instances of {py:class}`AnsiBase`.
+    """
     _children: list[AnsiBase] = field(init=False, factory=list)
 
     @override
