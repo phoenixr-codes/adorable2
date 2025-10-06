@@ -2,7 +2,6 @@
 
 import pytest
 
-from adorable import palettes
 from adorable.ansi import Ansi
 from adorable.color import ColorBasic, ColorExtended, ColorRGB, ColorSystem
 from adorable.common import *
@@ -14,28 +13,28 @@ def test_rgb() -> None:
         == ColorBasic.from_rgb(0xFF0000)
         == ColorBasic.from_rgb("#FF0000")
         == ColorBasic.from_rgb("f00")
-        == ColorBasic.from_name("white")
+        == ColorBasic.from_name("red")
     )
     assert (
         ColorSystem.from_rgb((255, 0, 0))
         == ColorSystem.from_rgb(0xFF0000)
         == ColorSystem.from_rgb("#FF0000")
         == ColorSystem.from_rgb("f00")
-        == ColorSystem.from_name("white")
+        == ColorSystem.from_name("red")
     )
     assert (
         ColorExtended.from_rgb((255, 0, 0))
         == ColorExtended.from_rgb(0xFF0000)
         == ColorExtended.from_rgb("#FF0000")
         == ColorExtended.from_rgb("f00")
-        == ColorExtended.from_name("white")
+        == ColorExtended.from_name("red")
     )
     assert (
         ColorRGB.from_rgb((255, 0, 0))
         == ColorRGB.from_rgb(0xFF0000)
         == ColorRGB.from_rgb("#FF0000")
-        == ColorExtended.from_rgb("f00")
-        == ColorRGB.from_name("white")
+        == ColorRGB.from_rgb("f00")
+        == ColorRGB.from_name("red")
     )
 
 

@@ -27,9 +27,9 @@ class _RGBTuple:
         string = string.removeprefix("#")
         if len(string) == 3:
             try:
-                r = int(string[0:1], 16)
-                g = int(string[1:2], 16)
-                b = int(string[2:3], 16)
+                r = int(string[0:1] * 2, 16)
+                g = int(string[1:2] * 2, 16)
+                b = int(string[2:3] * 2, 16)
             except ValueError:
                 raise ValueError(f"invalid hex digit in {string!r}")
         elif len(string) == 6:
