@@ -381,7 +381,6 @@ class Colorless(Color):
 
 
 def _supported_colorspace(stream: IO) -> type[Color]:
-    # TODO: system colors
     if enforced_color_class is not None:
         return enforced_color_class
     if (value := os.getenv("ADORABLE_COLOR")) is not None:

@@ -7,9 +7,6 @@ from adorable import color, style
 
 from . import FakeTTY, env
 
-# TODO: tests with mixed env vars
-# TOOD: ColorSystem
-
 output: IO = FakeTTY()
 
 
@@ -17,6 +14,7 @@ def test_no_color_env() -> None:
     with env({"NO_COLOR": "1"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert not color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert not style.Style.is_supported(output)
@@ -25,6 +23,7 @@ def test_no_color_env() -> None:
     with env({"NO_COLOR": "0"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert not color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert not style.Style.is_supported(output)
@@ -72,6 +71,7 @@ def test_force_color_env() -> None:
     with env({"FORCE_COLOR": "true"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert style.Style.is_supported(output)
@@ -80,6 +80,7 @@ def test_force_color_env() -> None:
     with env({"FORCE_COLOR": "false"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert not color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert not style.Style.is_supported(output)
@@ -88,6 +89,7 @@ def test_force_color_env() -> None:
     with env({"FORCE_COLOR": ""}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert style.Style.is_supported(output)
@@ -96,6 +98,7 @@ def test_force_color_env() -> None:
     with env({"FORCE_COLOR": "0"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert not color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert not style.Style.is_supported(output)
@@ -104,6 +107,7 @@ def test_force_color_env() -> None:
     with env({"FORCE_COLOR": "1"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert style.Style.is_supported(output)
@@ -112,6 +116,7 @@ def test_force_color_env() -> None:
     with env({"FORCE_COLOR": "2"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert color.ColorBasic.is_supported(output)
+        assert color.ColorSystem.is_supported(output)
         assert color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert style.Style.is_supported(output)
@@ -120,6 +125,7 @@ def test_force_color_env() -> None:
     with env({"FORCE_COLOR": "3"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert color.ColorBasic.is_supported(output)
+        assert color.ColorSystem.is_supported(output)
         assert color.ColorExtended.is_supported(output)
         assert color.ColorRGB.is_supported(output)
         assert style.Style.is_supported(output)
@@ -129,6 +135,7 @@ def test_force_color_env() -> None:
         with env({"FORCE_COLOR": f"{i}"}, isolated=True):
             assert color.Colorless.is_supported(output)
             assert color.ColorBasic.is_supported(output)
+            assert color.ColorSystem.is_supported(output)
             assert color.ColorExtended.is_supported(output)
             assert color.ColorRGB.is_supported(output)
             assert style.Style.is_supported(output)
@@ -139,6 +146,7 @@ def test_no_color_and_force_color() -> None:
     with env({"NO_COLOR": "1", "FORCE_COLOR": "3"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert not color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert not style.Style.is_supported(output)
@@ -147,6 +155,7 @@ def test_no_color_and_force_color() -> None:
     with env({"NO_COLOR": "", "FORCE_COLOR": "3"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert color.ColorBasic.is_supported(output)
+        assert color.ColorSystem.is_supported(output)
         assert color.ColorExtended.is_supported(output)
         assert color.ColorRGB.is_supported(output)
         assert style.Style.is_supported(output)
@@ -157,6 +166,7 @@ def test_clicolor_force_env() -> None:
     with env({"CLICOLOR_FORCE": "1"}, isolated=True):
         assert color.Colorless.is_supported(output)
         assert color.ColorBasic.is_supported(output)
+        assert not color.ColorSystem.is_supported(output)
         assert not color.ColorExtended.is_supported(output)
         assert not color.ColorRGB.is_supported(output)
         assert style.Style.is_supported(output)
