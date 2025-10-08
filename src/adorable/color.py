@@ -239,7 +239,8 @@ class ColorBasic(Color[int]):
 @frozen
 class ColorSystem(Color[int]):
     """
-    The Xterm system color set (8 different colors with bright variants).
+    The Xterm system color set (8 different colors plus bright variants making
+    up a total of 16 colors).
 
     Note that the appearance may differ depending on the user's preference.
     """

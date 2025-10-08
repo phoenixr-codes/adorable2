@@ -8,5 +8,6 @@
 :maxdepth: 2
 :caption: Contents:
 
+guide/index
 api/index
 ```
