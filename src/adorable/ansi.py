@@ -1,9 +1,7 @@
 """Classes and utilities related to ANSI escape sequences."""
 
-import os
-import sys
 from abc import ABC, abstractmethod
-from typing import IO, Self, override
+from typing import IO, override
 
 from attrs import define, field
 

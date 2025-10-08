@@ -304,9 +304,9 @@ class ColorExtended(Color[int]):
     def activate(self) -> set[str]:
         res = set()
         if (value := self._value_fg) is not None:
-            res.add(f"\x1b[38;5;{self._value_fg}m")
+            res.add(f"\x1b[38;5;{value}m")
         if (value := self._value_bg) is not None:
-            res.add(f"\x1b[48;5;{self._value_bg}m")
+            res.add(f"\x1b[48;5;{value}m")
         return res
 
     @override

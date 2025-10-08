@@ -1,5 +1,5 @@
 from adorable import color
-from adorable.palettes import *
+from adorable.palettes import catppuccin_latte, catppuccin_frappe, catppuccin_mocha, catppuccin_macchiato, web, nord
 
 block = " " * 2
 

@@ -4,7 +4,7 @@ import pytest
 
 from adorable.ansi import Ansi
 from adorable.color import ColorBasic, ColorExtended, ColorRGB, ColorSystem
-from adorable.common import *
+from adorable.common import RED, GREEN, BOLD, BLUE
 
 
 def test_rgb() -> None:
