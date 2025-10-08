@@ -14,7 +14,7 @@ white = color.from_rgb((255, 0, 0))
 white = color.from_rgb(0xFF0000)
 ```
 
-Using [web colors][] is also supported:
+Using [web colors][web colors] is also supported:
 
 ```python
 from powercli import color
@@ -23,7 +23,8 @@ white = color.from_name("white")
 ```
 
 If you have a different color system than RGB, you need to convert it. In this
-case you might find the [colorsys][] module of Python's standard library useful.
+case you might find the [colorsys][colorsys] module of Python's standard library
+useful.
 
 ```python
 import colorsys

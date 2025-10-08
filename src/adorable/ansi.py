@@ -58,6 +58,7 @@ class Ansi(AnsiBase):
     """
     A wrapper around one or usually multiple instances of {py:class}`AnsiBase`.
     """
+
     _children: list[AnsiBase] = field(init=False, factory=list)
 
     @override
