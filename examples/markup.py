@@ -1,5 +1,5 @@
 from adorable.color import ColorBasic, ColorExtended, ColorRGB, ColorSystem
-from adorable.common import RED, BLACK, YELLOW, BOLD
+from adorable.common import BLACK, BOLD, RED, YELLOW
 
 print(f"Hello {RED:dangerous} world")
 print(f"Hello {BLACK.bg():dark} world")
