@@ -10,5 +10,7 @@ print(f"Hello {ColorExtended.from_rgb((255, 0, 255)):interesting} world")
 print(f"Hello {BOLD:important} world")
 print(f"Hello {ColorRGB.from_name('firebrick'):hot} world")
 
+print(RED("Hello"))
+
 awesome = RED + BLACK + BOLD
 print(f"{awesome:Hello}")

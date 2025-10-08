@@ -10,8 +10,13 @@ from attrs import define, field
 
 @define
 class AnsiBase(ABC):
-    def __format__(self, format_spec: str):
-        return f"{self.begin}{format_spec}{self.end}"
+    def __format__(self, format_spec: str) -> str:
+        """Applies the style on the format specifier."""
+        return self(format_spec)
+
+    def __call__(self, text: str) -> str:
+        """Applies the style on the argument."""
+        return f"{self.begin}{text}{self.end}"
 
     @abstractmethod
     def activate(self) -> set[str]:
@@ -22,6 +27,7 @@ class AnsiBase(ABC):
         """Returns a set of ANSI escape sequences that deactivate this."""
 
     def __add__(self, other: "AnsiBase") -> "AnsiBase":
+        """Combines two ANSI instances."""
         return empty() + self + other
 
     @property
