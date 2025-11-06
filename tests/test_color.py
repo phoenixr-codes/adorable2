@@ -3,7 +3,7 @@
 import pytest
 
 from adorable.ansi import Ansi
-from adorable.color import ColorBasic, ColorExtended, ColorRGB, ColorSystem
+from adorable.color import ColorBasic, ColorExtended, Colorless, ColorRGB, ColorSystem
 from adorable.common import BLUE, BOLD, GREEN, RED
 
 
@@ -47,3 +47,9 @@ def test_add() -> None:
         RED + GREEN + BLUE
     with pytest.raises(ValueError):
         RED.on(GREEN).on(BLUE)
+
+
+def test_colorless() -> None:
+    color = Colorless.from_rgb((255, 0, 0))
+    assert not color.has_fg
+    assert not color.has_bg

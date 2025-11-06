@@ -380,6 +380,19 @@ class Colorless(Color):
             return False
         raise ValueError(f"unknown class {other!r}")
 
+    @override
+    def activate(self) -> set[str]:
+        return {""}
+
+    @override
+    def deactivate(self) -> set[str]:
+        return {""}
+
+    @override
+    @classmethod
+    def _from_rgb(cls, rgb: _RGBTuple) -> Self:
+        return cls(None, None)
+
 
 def _supported_colorspace(stream: IO) -> type[Color]:
     if enforced_color_class is not None:
